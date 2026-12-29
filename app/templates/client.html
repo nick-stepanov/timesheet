@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name if client else 'Новый заказчик' }} — Табель{% endblock %}
+{% macro f(name, label, ph='') %}<label class="field"><span>{{ label }}</span><input type="text" name="{{ name }}" value="{{ client[name] if client else '' }}" placeholder="{{ ph }}"></label>{% endmacro %}
+{% block content %}
+<div class="head"><div>
+  <div class="small"><a href="/clients">Заказчики</a></div>
+  <h1>{{ client.name if client else 'Новый заказчик' }}</h1>
+</div></div>
+<form method="post" action="/clients/save">
+  {% if client %}<input type="hidden" name="id" value="{{ client.id }}">{% endif %}
+  <fieldset style="border:0;padding:0;margin:0" {{ 'disabled' if not admin }}>
+  <div class="grid2">
+    <div class="card">
+      <h2>Организация</h2>
+      {{ f('name', 'Краткое название', 'ООО «Ромашка»') }}
+      {{ f('legal_name', 'Полное наименование для счёта', 'Общество с ограниченной ответственностью «Ромашка»') }}
+      <div class="grid2" style="gap:12px">{{ f('inn', 'ИНН') }}{{ f('kpp', 'КПП') }}</div>
+      {{ f('ogrn', 'ОГРН') }}
+      {{ f('address', 'Юридический адрес') }}
+      {{ f('contract', 'Основание (договор)', 'Договор № 12 от 01.02.2026') }}
+    </div>
+    <div class="card">
+      <h2>Банк и контакты</h2>
+      {{ f('bank_name', 'Банк') }}
+      <div class="grid2" style="gap:12px">{{ f('bik', 'БИК') }}{{ f('corr_account', 'Корр. счёт') }}</div>
+      {{ f('account', 'Расчётный счёт') }}
+      <div class="grid2" style="gap:12px">{{ f('email', 'Эл. почта') }}{{ f('phone', 'Телефон') }}</div>
+      <label class="check"><input type="checkbox" name="archived" value="1" {{ 'checked' if client and client.archived }}> В архиве</label>
+    </div>
+  </div>
+  {% if admin %}<button class="btn">Сохранить</button>{% endif %}
+  </fieldset>
+</form>
+{% if projects %}
+<div class="card flush mt">
+  <div class="card-head"><h2>Проекты</h2></div>
+  <table class="list">
+    {% for p in projects %}<tr class="clickable" onclick="location.href='/projects/{{ p.id }}'"><td>{{ p.name }}</td>
+      <td>{% if p.billable %}<span class="tag green">оплачиваемый</span>{% else %}<span class="tag">не оплачивается</span>{% endif %}{% if p.archived %} <span class="tag">архив</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

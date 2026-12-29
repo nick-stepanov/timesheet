@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Профиль — Табель{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ user.name }}</h1><div class="sub">{{ ROLES[user.role] }} · {{ user.login }}</div></div></div>
+<div class="card" style="max-width:440px">
+  <h2>Сменить пароль</h2>
+  <form method="post" action="/profile">
+    <label class="field"><span>Текущий пароль</span><input type="password" name="old" required autocomplete="current-password"></label>
+    <label class="field"><span>Новый пароль</span><input type="password" name="new" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn">Сохранить</button>
+  </form>
+</div>
+{% endblock %}

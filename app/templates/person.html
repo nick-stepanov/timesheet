@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><div class="small"><a href="/people">Сотрудники</a></div><h1>{{ person.name }}</h1>
+    <div class="sub">{{ ROLES[person.role] }}{% if not person.active %} · отключён{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn secondary" href="/tabel?user_id={{ person.id }}">Табель</a>
+    <a class="btn secondary" href="/reports?user={{ person.id }}&group=project">Отчёт</a>
+  </div>
+</div>
+<div class="grid2">
+  <div class="card">
+    <h2>Учётная запись</h2>
+    <form method="post" action="/people/{{ person.id }}">
+      <fieldset style="border:0;padding:0;margin:0" {{ 'disabled' if not admin }}>
+      <label class="field"><span>Имя и фамилия</span><input type="text" name="name" value="{{ person.name }}" required></label>
+      <label class="field"><span>Эл. почта — с ней сотрудник входит</span><input type="email" name="login" value="{{ person.login }}" required></label>
+      <label class="field"><span>Роль</span><select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == person.role }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if person.active }}> Может входить в систему</label>
+      {% if admin %}<button class="btn">Сохранить</button>{% endif %}
+      </fieldset>
+    </form>
+    {% if admin %}
+    <hr>
+    <form method="post" action="/people/{{ person.id }}/invite" class="inline">
+      <button class="btn secondary">{{ 'Отправить приглашение' if not person.last_login else 'Отправить ссылку для смены пароля' }}</button>
+      <span class="muted small">{{ 'Ещё не входил' if not person.last_login else 'Последний вход: ' ~ person.last_login[:16] }}</span>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Базовая ставка</h2>
+    <p class="muted small">Применяется на всех оплачиваемых проектах, где не задана своя ставка.</p>
+    {% if admin %}
+    <form method="post" action="/people/{{ person.id }}/rates" class="inline">
+      <label class="field"><span>₽ в час</span><input type="text" name="rate" required style="width:120px" inputmode="decimal"></label>
+      <label class="field"><span>Действует с</span><input type="date" name="valid_from" value="{{ today }}" style="width:160px"></label>
+      <button class="btn">Задать</button>
+    </form>
+    {% endif %}
+    <table class="list mt" style="margin-left:-24px;width:calc(100% + 48px)">
+      {% for r in base_history %}<tr><td>с {{ fmt_date(r.valid_from) if r.valid_from > '2000-01-01' else 'начала работы' }}</td><td class="num">{{ fmt_money(r.rate) }} ₽</td></tr>
+      {% else %}<tr><td class="muted">Не задана</td></tr>{% endfor %}
+    </table>
+    {% if project_rates %}
+    <h3 class="mt">Ставки на проектах</h3>
+    <table class="list" style="margin-left:-24px;width:calc(100% + 48px)">
+      {% for r in project_rates %}<tr><td><a href="/projects/{{ r.id }}#rates">{{ r.name }}</a></td><td class="muted small">с {{ fmt_date_short(r.valid_from) }}</td><td class="num">{{ fmt_money(r.rate) }} ₽</td></tr>{% endfor %}
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

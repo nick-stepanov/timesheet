@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Начало работы — Табель{% endblock %}
+{% block body %}
+<div class="auth"><div class="card">
+  <span class="brand-dot"></span>
+  <h1>Добро пожаловать</h1>
+  <div class="sub">Создайте учётную запись руководителя</div>
+  {% for m in messages %}<div class="flash {{ m.kind }}">{{ m.text }}</div>{% endfor %}
+  <form method="post" action="/setup">
+    <label class="field"><span>Имя и фамилия</span><input type="text" name="name" required autofocus></label>
+    <label class="field"><span>Эл. почта</span><input type="email" name="login" required autocomplete="username"></label>
+    <label class="field"><span>Пароль (не короче 8 символов)</span><input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn">Начать</button>
+  </form>
+</div></div>
+{% endblock %}

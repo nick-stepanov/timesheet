@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Табель{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css?v=11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a84ff'/%3E%3C/svg%3E">
+</head>
+<body>
+{% if user %}
+<header class="top"><div class="top-in">
+  <a class="brand" href="/"><span class="brand-dot"></span>Табель</a>
+  <nav class="nav">
+    <a href="/day" class="{{ 'on' if path.startswith('/day') }}">Мой день</a>
+    <a href="/tabel" class="{{ 'on' if path.startswith('/tabel') }}">Табель</a>
+    <a href="/reports" class="{{ 'on' if path.startswith('/reports') }}">Отчёты</a>
+    {% if viewer %}
+    <a href="/invoices" class="{{ 'on' if path.startswith('/invoices') }}">Счета</a>
+    <a href="/projects" class="{{ 'on' if path.startswith('/projects') }}">Проекты</a>
+    <a href="/clients" class="{{ 'on' if path.startswith('/clients') }}">Заказчики</a>
+    <a href="/people" class="{{ 'on' if path.startswith('/people') }}">Сотрудники</a>
+    {% endif %}
+    {% if admin %}<a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Настройки</a>
+    <a href="/feedback" class="{{ 'on' if path.startswith('/feedback') }}">Отзывы{% if new_feedback %} <span class="badge">{{ new_feedback }}</span>{% endif %}</a>{% endif %}
+  </nav>
+  {% if running and not path.startswith('/day') %}
+  <a class="running" href="/day" data-elapsed="{{ running.elapsed }}" title="Идёт счётчик — открыть «Мой день»">
+    <i></i><span class="rn">{{ running.name }}</span> <b class="rt">0:00</b></a>
+  {% endif %}
+  <div class="me">
+    <button class="fb-btn" id="fb-btn" type="button">Отзыв</button>
+    <a href="/templates">Шаблоны</a>
+    <a href="/profile">{{ user.name }}</a>
+    <form method="post" action="/logout" class="inline-form"><button class="linkbtn">Выйти</button></form>
+  </div>
+</div>
+<form class="fb-bar" id="fb-bar" hidden>
+  <div class="fb-in">
+    <input type="text" id="fb-text" maxlength="3000" placeholder="Что улучшить или что мешает? Пишите как есть — Enter, и готово" autocomplete="off">
+    <button class="btn small">Отправить</button>
+    <button class="btn ghost small" type="button" id="fb-close">Закрыть</button>
+  </div>
+</form>
+</header>
+{% endif %}
+{% block body %}
+<main class="wrap">
+  {% for m in messages %}<div class="flash {{ m.kind }}">{{ m.text }}{% if m.link %}
+    <div class="copy"><input type="text" readonly value="{{ m.link }}" onclick="this.select()"><button class="btn small" type="button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value);this.textContent='Скопировано'">Скопировать</button></div>{% endif %}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+{% block scripts %}{% endblock %}
+<script>
+(() => {
+  const btn = document.getElementById('fb-btn');
+  if (!btn) return;
+  const bar = document.getElementById('fb-bar'), text = document.getElementById('fb-text');
+  const open = () => { bar.hidden = false; text.focus(); };
+  const close = () => { bar.hidden = true; text.value = ''; };
+  btn.addEventListener('click', () => bar.hidden ? open() : close());
+  document.getElementById('fb-close').addEventListener('click', close);
+  text.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  bar.addEventListener('submit', async e => {
+    e.preventDefault();
+    const value = text.value.trim();
+    if (!value) { text.focus(); return; }
+    text.disabled = true;
+    try {
+      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: value, page: location.pathname + location.search }) });
+      if (!r.ok) throw new Error();
+      text.value = '';
+      text.placeholder = 'Спасибо! Отзыв отправлен';
+      setTimeout(() => { close(); text.placeholder = 'Что улучшить или что мешает? Пишите как есть — Enter, и готово'; }, 1400);
+    } catch { text.placeholder = 'Не получилось отправить — попробуйте ещё раз'; }
+    finally { text.disabled = false; }
+  });
+})();
+</script>
+<script>
+(() => {
+  const el = document.querySelector('.running');
+  if (!el) return;
+  const start = Date.now() - (+el.dataset.elapsed) * 1000;
+  const tick = () => {
+    const s = Math.max(0, Math.floor((Date.now() - start) / 1000));
+    el.querySelector('.rt').textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+  };
+  tick(); setInterval(tick, 15000);
+})();
+</script>
+</body>
+</html>

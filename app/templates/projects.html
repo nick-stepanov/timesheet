@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Проекты — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Проекты</h1><div class="sub">Часы — за текущий месяц</div></div>
+  <div class="actions">
+    <div class="seg"><a href="/projects" class="{{ 'on' if not archived }}">Действующие</a><a href="/projects?archived=1" class="{{ 'on' if archived }}">Архив</a></div>
+    {% if admin %}<button class="btn" onclick="const n=document.getElementById('new');n.hidden=false;n.querySelector('input').focus()">+ Новый проект</button>{% endif %}
+  </div>
+</div>
+{% if admin %}
+<div class="card" id="new" hidden style="max-width:560px">
+  <h2>Новый проект</h2>
+  <form method="post" action="/projects">
+    <label class="field"><span>Название</span><input type="text" name="name" required></label>
+    <label class="field"><span>Заказчик</span>
+      <select name="client_id"><option value="">— без заказчика —</option>
+      {% for c in clients %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="billable" value="1" checked> Оплачиваемый — по нему выставляются счета</label>
+    <label class="field"><span>Направления — каждое с новой строки</span><textarea name="directions" placeholder="Проектирование&#10;Совещания&#10;Документация"></textarea></label>
+    <div class="actions"><button type="button" class="btn secondary" onclick="document.getElementById('new').hidden=true">Отмена</button><button class="btn">Создать</button></div>
+  </form>
+</div>
+{% endif %}
+<div class="card flush">
+  {% if not projects %}<div class="empty">Проектов нет</div>{% else %}
+  <table class="list">
+    <thead><tr><th>Проект</th><th>Заказчик</th><th>Оплата</th><th class="num">Направлений</th><th class="num">Часов в месяце</th></tr></thead>
+    {% for p in projects %}
+    <tr class="clickable" onclick="location.href='/projects/{{ p.id }}'">
+      <td><b style="font-weight:500">{{ p.name }}</b></td>
+      <td class="muted">{{ p.client or '—' }}</td>
+      <td>{% if p.billable %}<span class="tag green">оплачиваемый</span>{% else %}<span class="tag">не оплачивается</span>{% endif %}</td>
+      <td class="num">{{ p.dirs }}</td>
+      <td class="num">{{ fmt_hours(p.month_hours) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+{% endblock %}

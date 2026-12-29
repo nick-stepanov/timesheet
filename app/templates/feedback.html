@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Отзывы — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Отзывы</h1><div class="sub">Сотрудники пишут их кнопкой «Отзыв» в шапке</div></div>
+  <div class="seg"><a href="/feedback" class="{{ 'on' if not show_all }}">Новые</a><a href="/feedback?all=1" class="{{ 'on' if show_all }}">Все</a></div>
+</div>
+<div class="card flush">
+  {% if not rows %}<div class="empty">{{ 'Новых отзывов нет' if not show_all else 'Отзывов пока нет' }}</div>{% else %}
+  <table class="list">
+    {% for f in rows %}
+    <tr class="fb-row {{ 'is-done' if f.done }}" data-id="{{ f.id }}">
+      <td style="width:190px"><b style="font-weight:500">{{ f.name }}</b><div class="small muted">{{ fmt_date_short(f.created_at[:10]) }} {{ f.created_at[11:16] }} · <a href="{{ f.page }}">{{ page_name(f.page) }}</a></div></td>
+      <td style="white-space:pre-wrap">{{ f.text }}</td>
+      <td style="width:150px;text-align:right"><button class="btn small {{ 'secondary' if not f.done else 'ghost' }} fb-done">{{ 'Готово' if not f.done else 'Вернуть' }}</button></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.fb-done').forEach(b => b.addEventListener('click', async () => {
+  const tr = b.closest('tr');
+  await fetch(`/api/feedback/${tr.dataset.id}/done`, { method: 'POST' });
+  const done = !tr.classList.contains('is-done');
+  tr.classList.toggle('is-done', done);
+  b.textContent = done ? 'Вернуть' : 'Готово';
+  b.className = 'btn small fb-done ' + (done ? 'ghost' : 'secondary');
+  const badge = document.querySelector('.nav .badge');
+  if (badge) { const n = +badge.textContent + (done ? -1 : 1); badge.textContent = n; badge.hidden = n <= 0; }
+}));
+</script>
+{% endblock %}

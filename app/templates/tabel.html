@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Табель — {{ target.name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{% if target.id == user.id %}Мой табель{% else %}{{ target.name }}{% endif %}</h1>
+    <div class="sub">{% if not data.editable %}Только просмотр{% else %}Впишите часы — всё сохраняется само{% endif %}</div>
+  </div>
+  <div class="actions">
+    {% if people %}
+    <select onchange="location.href='/tabel?week={{ data.days[0].iso }}&user_id='+this.value" style="width:auto">
+      {% for p in people %}<option value="{{ p.id }}" {{ 'selected' if p.id == target.id }}>{{ p.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <div class="week-nav">
+      <a class="btn secondary icon-btn" href="/tabel?week={{ prev_week }}&user_id={{ target.id }}" title="Предыдущая неделя">‹</a>
+      <div class="label">{{ week_label }}</div>
+      <a class="btn secondary icon-btn" href="/tabel?week={{ next_week }}&user_id={{ target.id }}" title="Следующая неделя">›</a>
+      {% if not is_current %}<a class="btn ghost" href="/tabel?week={{ this_week }}&user_id={{ target.id }}">Сегодня</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card flush sheet-card">
+  <table class="sheet" id="sheet">
+    <thead><tr>
+      <th class="row-h">Проект и направление</th>
+      {% for d in data.days %}<th class="{{ 'today' if d.today }} {{ 'weekend' if d.weekend }}">{{ d.dow }}<span class="d">{{ d.num }}</span></th>{% endfor %}
+      <th class="tot">Всего</th><th></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+    {% if data.editable %}
+    <tbody><tr class="adder-row"><td class="row-name" colspan="{{ data.days|length + 3 }}">
+      <div class="adder">
+        <input type="text" id="adder" placeholder="+ Добавить строку — нажмите или начните вводить" autocomplete="off">
+      </div>
+    </td></tr></tbody>
+    {% endif %}
+    <tfoot><tr>
+      <td class="row-name"></td>
+      {% for d in data.days %}<td class="{{ 'weekend' if d.weekend }}" data-foot="{{ d.iso }}">0</td>{% endfor %}
+      <td class="tot week-total" id="week-total">0</td><td></td>
+    </tr></tfoot>
+  </table>
+  <div class="note-bar" id="note-bar">
+    <span class="where" id="note-where"></span>
+    <input type="text" id="note-input" placeholder="Комментарий (необязательно)" maxlength="500">
+  </div>
+  {% if data.editable %}
+  <div class="sheet-foot" id="foot-main">
+    <button class="btn secondary small" id="copy-prev">Как на прошлой неделе</button>
+    <span class="foot-sep"></span>
+    <span class="foot-label">Шаблоны:</span>
+    <span id="tpl-chips"></span>
+    <button class="btn ghost small" id="tpl-start">Сохранить неделю как шаблон</button>
+    <span class="spacer"></span>
+    <span class="hint">1,5 или 1:30 · Enter — вниз · Tab — вправо</span>
+  </div>
+  <div class="sheet-foot save-bar" id="foot-save" hidden>
+    <span class="foot-label">Отметьте строки слева и назовите шаблон:</span>
+    <input type="text" id="tpl-name" placeholder="Например, «Обычная неделя»" style="width:240px;height:32px">
+    <label class="check mb0"><input type="checkbox" id="tpl-hours"> с часами</label>
+    <label class="check mb0"><input type="checkbox" id="tpl-notes"> с комментариями</label>
+    <button class="btn small" id="tpl-save">Сохранить</button>
+    <button class="btn ghost small" id="tpl-cancel">Отмена</button>
+  </div>
+  {% endif %}
+</div>
+{% if data.editable %}
+<div class="card picker" id="picker" hidden>
+  <div class="picker-head">
+    <h2>Добавить строки</h2>
+    <input type="text" id="picker-search" placeholder="Поиск по проекту или направлению · Enter — добавить первое" autocomplete="off">
+    <button class="btn" id="picker-done">Готово</button>
+  </div>
+  <p class="muted small" style="margin:-4px 0 18px">Нажмите на направление — строка появится в табеле. Ещё раз — уберётся, если в ней нет часов.</p>
+  <div class="picker-body" id="picker-body"></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>window.TABEL = {{ data | tojson }};</script>
+<script src="/static/tabel.js?v=3"></script>
+{% endblock %}

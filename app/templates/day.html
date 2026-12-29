@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Мой день — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ day_label }}</h1><div class="sub" id="day-sub">Нажмите на плитку — время пойдёт. Ещё раз — остановится.</div></div>
+  <div class="day-total"><span class="muted small">Сегодня</span><b id="day-total">0:00</b></div>
+</div>
+<div class="tiles" id="tiles"></div>
+<div class="card picker" id="picker" hidden>
+  <div class="picker-head">
+    <h2>Направления на «Моём дне»</h2>
+    <input type="text" id="picker-search" placeholder="Поиск по проекту или направлению" autocomplete="off">
+    <button class="btn" id="picker-done">Готово</button>
+  </div>
+  <p class="muted small" style="margin:-4px 0 18px">Нажмите на направление, чтобы добавить его плиткой. Ещё раз — убрать.</p>
+  <div class="picker-body" id="picker-body"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.DAY = {{ data | tojson }};</script>
+<script src="/static/day.js?v=3"></script>
+{% endblock %}

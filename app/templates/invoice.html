@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Счёт № {{ inv.number }} — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><div class="small"><a href="/invoices?month={{ inv.period }}">Счета</a></div>
+    <h1>Счёт № {{ inv.number }}</h1>
+    <div class="sub">от {{ fmt_date(inv.issued_on) }} · {{ d.project }} · {{ d.period_label }}
+      {% if inv.status == 'cancelled' %}<span class="tag red">аннулирован</span>{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn" href="/invoices/{{ inv.id }}/pdf">Скачать PDF</a>
+    <a class="btn secondary" href="/invoices/{{ inv.id }}/xlsx">Скачать Excel</a>
+    {% if admin and inv.status == 'issued' %}
+    <form method="post" action="/invoices/{{ inv.id }}/cancel" class="inline-form" onsubmit="const b=this.querySelector('button');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно? Часы снова откроются';setTimeout(()=>{delete b.dataset.sure;b.textContent='Аннулировать'},4000);return false}"><button class="btn danger">Аннулировать</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card"><h3>Поставщик</h3><dl class="req">
+    <dt>Название</dt><dd>{{ d.org.name or '—' }}</dd><dt>ИНН / КПП</dt><dd>{{ d.org.inn or '—' }} / {{ d.org.kpp or '—' }}</dd>
+    <dt>Банк</dt><dd>{{ d.org.bank_name or '—' }}</dd><dt>Р/с</dt><dd>{{ d.org.account or '—' }}</dd></dl></div>
+  <div class="card"><h3>Покупатель</h3><dl class="req">
+    <dt>Название</dt><dd>{{ d.client.legal_name or d.client.name or '—' }}</dd><dt>ИНН / КПП</dt><dd>{{ d.client.inn or '—' }} / {{ d.client.kpp or '—' }}</dd>
+    <dt>Адрес</dt><dd>{{ d.client.address or '—' }}</dd><dt>Основание</dt><dd>{{ d.client.contract or '—' }}</dd></dl></div>
+</div>
+
+<div class="card flush">
+  <table class="list">
+    <thead><tr><th>№</th><th>Наименование</th><th class="num">Часы</th><th class="num">Ставка</th><th class="num">Сумма, ₽</th></tr></thead>
+    {% for l in d.lines %}<tr><td>{{ loop.index }}</td><td>{{ line_title(d, l) }}</td><td class="num">{{ fmt_hours(l.hours) }}</td><td class="num">{{ fmt_money(l.rate) }}</td><td class="num">{{ fmt_money(l.amount) }}</td></tr>{% endfor %}
+    <tr class="total"><td></td><td>Итого</td><td class="num">{{ fmt_hours(d.hours) }}</td><td></td><td class="num">{{ fmt_money(d.amount) }}</td></tr>
+    <tr><td></td><td class="muted">{{ vat_label }}</td><td></td><td></td><td class="num muted">{{ fmt_money(d.vat) if d.vat_mode != 'none' else '—' }}</td></tr>
+    <tr class="total"><td></td><td>Всего к оплате</td><td></td><td></td><td class="num">{{ fmt_money(d.total) }}</td></tr>
+  </table>
+  <p style="padding:0 24px 20px" class="muted">{{ words }}</p>
+</div>
+
+<div class="card flush">
+  <div class="card-head"><h2>Детализация</h2></div>
+  <table class="list">
+    <thead><tr><th>Дата</th><th>Сотрудник</th><th>Направление</th><th class="num">Часы</th><th class="num">Сумма, ₽</th><th>Комментарий</th></tr></thead>
+    {% for x in d.details %}<tr><td class="nowrap">{{ fmt_date_short(x.day) }}</td><td>{{ x.user }}</td><td class="muted">{{ x.direction }}</td><td class="num">{{ fmt_hours(x.hours) }}</td><td class="num">{{ fmt_money(x.amount) }}</td><td class="small muted">{{ x.note }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <div class="small"><a href="/projects">Проекты</a></div>
+    <h1>{{ project.name }}</h1>
+    <div class="sub">{{ project.client or 'Без заказчика' }} ·
+      {% if project.billable %}<span class="tag green">оплачиваемый</span>{% else %}<span class="tag">не оплачивается</span>{% endif %}
+      {% if project.archived %}<span class="tag orange">в архиве</span>{% endif %}</div>
+  </div>
+  <div class="actions"><a class="btn secondary" href="/reports?project={{ project.id }}&period=year">Отчёт по проекту</a></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Основное</h2>
+    <form method="post" action="/projects/{{ project.id }}">
+      <fieldset style="border:0;padding:0;margin:0" {{ 'disabled' if not admin }}>
+      <label class="field"><span>Название</span><input type="text" name="name" value="{{ project.name }}" required></label>
+      <label class="field"><span>Заказчик</span>
+        <select name="client_id"><option value="">— без заказчика —</option>
+        {% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if c.id == project.client_id }}>{{ c.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Заметка</span><input type="text" name="note" value="{{ project.note }}"></label>
+      <label class="check"><input type="checkbox" name="billable" value="1" {{ 'checked' if project.billable }}> Оплачиваемый — по нему выставляются счета</label>
+      <label class="check"><input type="checkbox" name="archived" value="1" {{ 'checked' if project.archived }}> В архиве — скрыт из табеля</label>
+      {% if admin %}<button class="btn">Сохранить</button>{% endif %}
+      </fieldset>
+    </form>
+  </div>
+
+  <div class="card" id="directions">
+    <h2>Направления</h2>
+    <table class="list" style="margin:0 -24px;width:calc(100% + 48px)">
+      {% for d in dirs %}
+      <tr>
+        <td>
+          {% if admin %}
+          <form method="post" action="/directions/{{ d.id }}" class="inline">
+            <input type="text" name="name" value="{{ d.name }}" style="flex:1;{{ 'color:var(--faint)' if d.archived }}">
+            <button class="btn ghost small" name="action" value="save">Сохранить</button>
+            <button class="btn ghost small" name="action" value="archive">{{ 'Вернуть' if d.archived else 'В архив' }}</button>
+            {% if not d.hours %}<button class="btn ghost small" name="action" value="delete" style="color:var(--red)">Удалить</button>{% endif %}
+          </form>
+          {% else %}{{ d.name }}{% if d.archived %} <span class="tag">архив</span>{% endif %}{% endif %}
+        </td>
+        <td class="num muted small" style="width:80px">{{ fmt_hours(d.hours) }} ч</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% if admin %}
+    <form method="post" action="/projects/{{ project.id }}/directions" class="inline mt">
+      <input type="text" name="name" placeholder="Новое направление" required style="flex:1">
+      <button class="btn">Добавить</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card flush" id="rates">
+  <div class="card-head"><h2>Ставки на проекте</h2></div>
+  <p class="muted small" style="padding:0 24px;margin:0 0 8px">
+    {% if project.billable %}Если ставка на проекте не задана, используется базовая ставка сотрудника. Новая ставка действует с указанной даты — прошлые периоды считаются по старой.
+    {% else %}Проект не оплачивается — ставки в счетах не используются.{% endif %}</p>
+  <table class="list">
+    <thead><tr><th>Сотрудник</th><th class="num">Базовая</th><th class="num">На проекте</th><th>История</th>{% if admin %}<th>Новая ставка</th>{% endif %}</tr></thead>
+    {% for u in people %}
+    <tr>
+      <td>{{ u.name }}</td>
+      <td class="num muted">{{ fmt_money(u.base.rate) if u.base else '—' }}</td>
+      <td class="num"><b style="font-weight:600">{{ fmt_money(u.own.rate) if u.own else '—' }}</b></td>
+      <td class="small muted">{% for h in u.history %}{{ fmt_money(h.rate) }} с {{ fmt_date_short(h.valid_from) }}{{ '; ' if not loop.last }}{% endfor %}</td>
+      {% if admin %}
+      <td><form method="post" action="/projects/{{ project.id }}/rates" class="inline">
+        <input type="hidden" name="user_id" value="{{ u.id }}">
+        <input type="text" name="rate" placeholder="₽ в час" style="width:100px" inputmode="decimal">
+        <input type="date" name="valid_from" value="{{ today }}" style="width:150px">
+        <button class="btn secondary small">Задать</button>
+      </form></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  {% if admin %}<p class="hint" style="padding:0 24px 16px">Пустое поле ставки — вернуть сотрудника к базовой ставке с указанной даты.</p>{% endif %}
+</div>
+{% endblock %}

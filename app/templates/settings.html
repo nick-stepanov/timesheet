@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Настройки — Табель{% endblock %}
+{% macro f(name, label, ph='') %}<label class="field"><span>{{ label }}</span><input type="text" name="{{ name }}" value="{{ s[name] }}" placeholder="{{ ph }}"></label>{% endmacro %}
+{% block content %}
+<div class="head"><div><h1>Настройки</h1><div class="sub">Реквизиты вашей организации для счетов</div></div></div>
+<form method="post" action="/settings">
+<div class="grid2">
+  <div class="card">
+    <h2>Организация</h2>
+    {{ f('org_name', 'Наименование', 'ООО «Ромашка»') }}
+    <div class="grid2" style="gap:12px">{{ f('org_inn', 'ИНН') }}{{ f('org_kpp', 'КПП') }}</div>
+    {{ f('org_ogrn', 'ОГРН') }}
+    {{ f('org_address', 'Адрес') }}
+    <div class="grid2" style="gap:12px">{{ f('org_director', 'Руководитель (подпись)', 'Иванов И. И.') }}{{ f('org_accountant', 'Бухгалтер (подпись)') }}</div>
+  </div>
+  <div class="card">
+    <h2>Банк</h2>
+    {{ f('org_bank_name', 'Банк') }}
+    <div class="grid2" style="gap:12px">{{ f('org_bik', 'БИК') }}{{ f('org_corr_account', 'Корр. счёт') }}</div>
+    {{ f('org_account', 'Расчётный счёт') }}
+    <h2 class="mt">Счёт</h2>
+    {{ f('service_name', 'Наименование услуги в счёте', 'Консультационные услуги') }}
+    <div class="grid2" style="gap:12px">
+      <label class="field"><span>НДС</span><select name="vat_mode">
+        <option value="none" {{ 'selected' if s.vat_mode == 'none' }}>Без НДС</option>
+        <option value="top" {{ 'selected' if s.vat_mode == 'top' }}>Начислять сверху</option>
+        <option value="included" {{ 'selected' if s.vat_mode == 'included' }}>Включён в ставку</option>
+      </select></label>
+      {{ f('vat_rate', 'Ставка НДС, %') }}
+    </div>
+    {{ f('invoice_prefix', 'Приставка к номеру счёта', 'Например, ТПК-') }}
+  </div>
+</div>
+<div class="card">
+  <h2>Почта для писем</h2>
+  <p class="muted small">Приглашения и ссылки для смены пароля сервер отправляет сам — ничего настраивать не нужно. Поля ниже заполняйте, только если хотите слать письма со своего ящика.</p>
+  <div class="grid3">
+    <label class="field"><span>Сервер</span><input type="text" name="smtp_host" value="{{ s.smtp_host }}" placeholder="smtp.mail.ru"></label>
+    <label class="field"><span>Порт</span><input type="text" name="smtp_port" value="{{ s.smtp_port }}" placeholder="465"></label>
+    <label class="field"><span>Адрес сайта для ссылок</span><input type="text" name="site_url" value="{{ s.site_url }}" placeholder="https://tabel.example.ru"></label>
+    <label class="field"><span>Ящик</span><input type="email" name="smtp_user" value="{{ s.smtp_user }}" placeholder="tabel@example.ru" autocomplete="off"></label>
+    <label class="field"><span>Пароль от ящика</span><input type="password" name="smtp_password" placeholder="{{ 'сохранён — оставьте пустым' if s.smtp_password else '' }}" autocomplete="new-password"></label>
+    <label class="field"><span>Отправитель, если отличается</span><input type="email" name="smtp_from" value="{{ s.smtp_from }}"></label>
+  </div>
+  <p class="small mb0">{% if s.smtp_host and s.smtp_user and s.smtp_password %}<span class="tag green">письма уходят с ящика {{ s.smtp_user }}</span>{% elif local_mail %}<span class="tag green">письма уходят с сервера</span> от noreply@{{ site_host }}{% else %}<span class="tag orange">письма не отправляются</span> — ссылка показывается вам, её можно переслать самому.{% endif %}</p>
+</div>
+<button class="btn">Сохранить</button>
+</form>
+{% endblock %}

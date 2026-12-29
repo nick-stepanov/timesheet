@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Отчёты — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ p.label }}</h1><div class="sub">{{ fmt_date(p.start) }} — {{ fmt_date(p.end) }}</div></div>
+  <div class="actions">
+    <div class="seg">
+      {% for k, l in periods %}<a href="{{ link(period=k, **{'from': None, 'to': None}) }}" class="{{ 'on' if p.kind == k }}">{{ l }}</a>{% endfor %}
+    </div>
+    {% if p.prev_a %}
+    <a class="btn secondary icon-btn" href="{{ link(at=p.prev_a.isoformat()) }}" title="Назад">‹</a>
+    <a class="btn secondary icon-btn" href="{{ link(at=p.next_a.isoformat()) }}" title="Вперёд">›</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="filters card" method="get" action="/reports" style="padding:14px 18px">
+  <input type="hidden" name="period" value="{{ p.kind }}">
+  {% if p.kind != 'custom' %}<input type="hidden" name="at" value="{{ p.anchor.isoformat() }}">{% endif %}
+  {% if p.kind == 'custom' %}
+    <input type="date" name="from" value="{{ p.start.isoformat() }}"> — <input type="date" name="to" value="{{ p.end.isoformat() }}">
+  {% endif %}
+  <select name="group" onchange="this.form.submit()">
+    {% for k, l in groups %}<option value="{{ k }}" {{ 'selected' if p.group == k }}>Группировать: {{ l | lower }}</option>{% endfor %}
+  </select>
+  {% if viewer %}
+  <select name="client" onchange="this.form.submit()">
+    <option value="">Все заказчики</option>
+    {% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if p.cid == c.id }}>{{ c.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <select name="project" onchange="this.form.submit()">
+    <option value="">Все проекты</option>
+    {% for x in projects %}<option value="{{ x.id }}" {{ 'selected' if p.pid == x.id }}>{{ x.name }}{{ ' (архив)' if x.archived }}</option>{% endfor %}
+  </select>
+  {% if viewer %}
+  <select name="user" onchange="this.form.submit()">
+    <option value="">Все сотрудники</option>
+    {% for u in people %}<option value="{{ u.id }}" {{ 'selected' if p.uid == u.id }}>{{ u.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  {% if p.kind == 'custom' %}<button class="btn small">Показать</button>{% endif %}
+  <span class="spacer"></span>
+  <a class="btn secondary small" href="{{ xlsx }}">Выгрузить в Excel</a>
+</form>
+
+<div class="stats">
+  <div class="stat"><div class="label">Всего часов</div><div class="value">{{ fmt_hours(p.total.hours) }}</div></div>
+  <div class="stat"><div class="label">Оплачиваемые часы</div><div class="value">{{ fmt_hours(p.total.billable_hours) }}</div></div>
+  {% if viewer %}<div class="stat"><div class="label">Сумма к оплате, ₽</div><div class="value">{{ fmt_money(p.total.amount) }}</div></div>{% endif %}
+  <div class="stat"><div class="label">Доля оплачиваемых</div><div class="value">{{ ((p.total.billable_hours / p.total.hours * 100) | round | int) if p.total.hours else 0 }}%</div></div>
+</div>
+
+<div class="card flush">
+  {% if not p['items'] %}
+  <div class="empty">За этот период часов нет</div>
+  {% else %}
+  <table class="list" id="report">
+    <thead><tr>
+      <th>{{ dict(groups)[p.group] }}</th><th style="width:22%"></th>
+      <th class="num">Часы</th><th class="num">Оплачиваемые</th>
+      {% if viewer %}<th class="num">Сумма, ₽</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for b in p['items'] %}
+      <tr class="group clickable" data-g="{{ loop.index }}">
+        <td><span class="toggle-kids">›</span> {{ b.label }}{% if b.sub %} <span class="muted small" style="font-weight:400">· {{ b.sub }}</span>{% endif %}</td>
+        <td><div class="bar"><i style="width:{{ (b.hours / p['items'][0].hours * 100) | round(1) }}%"></i></div></td>
+        <td class="num">{{ fmt_hours(b.hours) }}</td>
+        <td class="num">{{ fmt_hours(b.billable_hours) }}</td>
+        {% if viewer %}<td class="num">{{ fmt_money(b.amount) }}</td>{% endif %}
+      </tr>
+      {% set gi = loop.index %}
+      {% for c in b.children %}
+      <tr class="child" hidden data-of="{{ gi }}">
+        <td>{{ c.label }}</td><td></td>
+        <td class="num">{{ fmt_hours(c.hours) }}</td>
+        <td class="num">{{ fmt_hours(c.billable_hours) }}</td>
+        {% if viewer %}<td class="num">{{ fmt_money(c.amount) }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    {% endfor %}
+      <tr class="total"><td>Итого</td><td></td>
+        <td class="num">{{ fmt_hours(p.total.hours) }}</td>
+        <td class="num">{{ fmt_hours(p.total.billable_hours) }}</td>
+        {% if viewer %}<td class="num">{{ fmt_money(p.total.amount) }}</td>{% endif %}
+      </tr>
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('#report tr.group').forEach(tr => tr.addEventListener('click', () => {
+  const open = tr.classList.toggle('open');
+  document.querySelectorAll(`#report tr[data-of="${tr.dataset.g}"]`).forEach(c => c.hidden = !open);
+}));
+</script>
+{% endblock %}

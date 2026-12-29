@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Счета — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Счета за {{ title_month }}</h1><div class="sub">Один счёт на проект за месяц. После выставления часы по проекту за месяц закрываются.</div></div>
+  <div class="actions">
+    <a class="btn secondary icon-btn" href="/invoices?month={{ prev }}">‹</a>
+    <a class="btn secondary icon-btn" href="/invoices?month={{ next }}">›</a>
+  </div>
+</div>
+
+<div class="card flush">
+  {% if not items %}<div class="empty">За {{ title_month }} нет часов по оплачиваемым проектам</div>{% else %}
+  <table class="list">
+    <thead><tr><th>Проект</th><th>Заказчик</th><th class="num">Часы</th><th class="num">Сумма, ₽</th><th></th></tr></thead>
+    {% for p in items %}
+    <tr>
+      <td><a href="/projects/{{ p.id }}" style="color:inherit;font-weight:500">{{ p.name }}</a>
+        {% if p.people %}<div class="small muted">{{ p.people | sort | join(', ') }}</div>{% endif %}</td>
+      <td class="muted">{{ p.client }}{% if not p.invoice and not p.requisites_ok %}<br><a class="small" href="/clients/{{ p.client_id }}" style="color:var(--orange)">заполнить реквизиты</a>{% endif %}</td>
+      <td class="num">{{ fmt_hours(p.hours) }}</td>
+      <td class="num">{{ fmt_money(p.amount) }}</td>
+      <td class="row-actions">
+        {% if p.invoice %}
+          <a class="btn secondary small" href="/invoices/{{ p.invoice.id }}">Счёт № {{ p.invoice.number }}</a>
+        {% else %}
+          <form method="post" action="/invoices" class="inline">
+            <input type="hidden" name="project_id" value="{{ p.id }}"><input type="hidden" name="period" value="{{ month }}">
+            <input type="date" name="issued_on" value="{{ today }}" style="width:150px;height:28px" title="Дата счёта">
+            <button class="btn small">Выставить</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Закрытие месяца</h2>
+    {% if is_closed %}
+      <p>{{ title_month | capitalize }} закрыт — часы по всем проектам менять нельзя.</p>
+      {% if admin %}<form method="post" action="/months/reopen"><input type="hidden" name="month" value="{{ month }}"><button class="btn secondary">Открыть снова</button></form>{% endif %}
+    {% else %}
+      <p class="muted">Закрытый месяц нельзя изменить никому, включая внутренние проекты. Открыть снова может только руководитель.</p>
+      <form method="post" action="/months/close"><input type="hidden" name="month" value="{{ month }}"><button class="btn secondary">Закрыть {{ title_month }}</button></form>
+    {% endif %}
+    {% if closed %}<p class="small muted mt mb0">Закрыты: {% for c in closed %}{{ month_label(c.month) }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </div>
+  <div class="card flush">
+    <div class="card-head"><h2>Последние счета</h2></div>
+    {% if not recent %}<div class="empty">Счетов пока нет</div>{% else %}
+    <table class="list">
+      {% for r in recent %}
+      <tr class="clickable" onclick="location.href='/invoices/{{ r.id }}'" style="{{ 'opacity:.5' if r.status == 'cancelled' }}">
+        <td>№ {{ r.number }}<div class="small muted">{{ fmt_date_short(r.issued_on) }}</div></td>
+        <td>{{ r.project }}<div class="small muted">{{ month_label(r.period) }}</div></td>
+        <td class="num">{{ fmt_money(r.total) }}{% if r.status == 'cancelled' %}<div><span class="tag red">аннулирован</span></div>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

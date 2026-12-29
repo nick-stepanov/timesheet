@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Сотрудники — Табель{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Сотрудники</h1><div class="sub">Часы — за текущий месяц</div></div>
+  {% if admin %}<div class="actions">
+    <form method="post" action="/people/invite-all" class="inline-form"><button class="btn secondary">Пригласить всех, кто ещё не входил</button></form>
+    <button class="btn" onclick="const n=document.getElementById('new');n.hidden=false;n.querySelector('input').focus()">+ Добавить</button></div>{% endif %}
+</div>
+{% if admin %}
+<div class="card" id="new" hidden style="max-width:560px">
+  <form method="post" action="/people">
+    <h2>Новый сотрудник</h2>
+    <p class="muted small">Ему придёт письмо со ссылкой — пароль он задаст сам.</p>
+    <div class="grid2" style="gap:12px">
+      <label class="field"><span>Имя и фамилия</span><input type="text" name="name" required></label>
+      <label class="field"><span>Эл. почта</span><input type="email" name="email" required autocomplete="off"></label>
+      <label class="field"><span>Роль</span><select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == 'employee' }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Базовая ставка, ₽ в час</span><input type="text" name="rate" inputmode="decimal"></label>
+    </div>
+    <div class="actions"><button class="btn">Добавить и пригласить</button><button type="button" class="btn secondary" onclick="document.getElementById('new').hidden=true">Отмена</button></div>
+  </form>
+</div>
+{% endif %}
+<div class="card flush">
+  <table class="list">
+    <thead><tr><th>Имя</th><th>Роль</th><th>Эл. почта</th><th class="num">Базовая ставка, ₽/ч</th><th class="num">Часов в месяце</th><th></th></tr></thead>
+    {% for u in people %}
+    <tr class="clickable" onclick="location.href='/people/{{ u.id }}'" style="{{ 'opacity:.5' if not u.active }}">
+      <td><b style="font-weight:500">{{ u.name }}</b></td>
+      <td>{{ ROLES[u.role] }}</td>
+      <td class="muted">{{ u.login }}</td>
+      <td class="num">{{ fmt_money(u.base.rate) if u.base else '—' }}</td>
+      <td class="num">{{ fmt_hours(u.month_hours) }}</td>
+      <td>{% if not u.active %}<span class="tag">отключён</span>{% elif not u.last_login %}<span class="tag orange">ещё не входил</span>
+            {% if admin %}<form method="post" action="/people/{{ u.id }}/invite" class="inline-form" onclick="event.stopPropagation()"><button class="btn ghost small">Пригласить</button></form>{% endif %}{% endif %}
+          <a href="/tabel?user_id={{ u.id }}" onclick="event.stopPropagation()" class="small">табель</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h3>Роли</h3>
+  <p class="muted small mb0"><b>Руководитель</b> — всё видит и всё настраивает: проекты, ставки, сотрудников, реквизиты.<br>
+  <b>Бухгалтер</b> — видит все табели, отчёты и ставки, выставляет счета и закрывает месяцы, но ничего не меняет в справочниках и часах.<br>
+  <b>Сотрудник</b> — ведёт свой табель и видит отчёт по своим часам.</p>
+</div>
+
+{% endblock %}

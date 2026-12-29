@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Шаблоны — Табель{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Шаблоны</h1><div class="sub">Сохраняются из табеля: «Шаблоны → Сохранить неделю как шаблон»</div></div></div>
+{% if not items %}
+<div class="card"><div class="empty">Шаблонов пока нет.<br>Заполните неделю в табеле и сохраните её как шаблон — потом её можно будет подставить в один клик.</div></div>
+{% endif %}
+{% for t in items %}
+<div class="card">
+  <div class="card-head">
+    <form method="post" action="/templates/{{ t.id }}/rename" class="inline" style="flex:1">
+      <input type="text" name="name" value="{{ t.name }}" style="max-width:340px;font-weight:600">
+      <button class="btn secondary small">Переименовать</button>
+    </form>
+    <div class="actions">
+      {% if t.with_hours %}<span class="tag blue">с часами</span>{% endif %}
+      {% if t.with_notes %}<span class="tag">с комментариями</span>{% endif %}
+      <form method="post" action="/templates/{{ t.id }}/delete" class="inline-form"><button class="btn danger small">Удалить</button></form>
+    </div>
+  </div>
+  <table class="list">
+    {% for r in t.rows %}
+    <tr><td style="padding-left:0">{{ r.project }}</td><td class="muted">{{ r.direction }}</td>
+      <td class="num">{% if t.with_hours %}{{ fmt_hours(r.total) }} ч в неделю{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endfor %}
+{% endblock %}

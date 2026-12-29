@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Вход — Табель{% endblock %}
+{% block body %}
+<div class="auth"><div class="card">
+  <span class="brand-dot"></span>
+  <h1>Табель</h1>
+  <div class="sub">Войдите, чтобы продолжить</div>
+  {% for m in messages %}<div class="flash {{ m.kind }}">{{ m.text }}</div>{% endfor %}
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field"><span>Эл. почта</span><input type="email" name="login" autofocus autocomplete="username" required></label>
+    <label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn">Войти</button>
+  </form>
+  <p class="small" style="text-align:center;margin:18px 0 0"><a href="/forgot">Забыли пароль?</a></p>
+</div></div>
+{% endblock %}
